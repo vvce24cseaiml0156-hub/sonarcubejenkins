@@ -2,7 +2,6 @@ pipeline {
     agent any
 
     tools {
-        // Must match the exact Maven name configured in Jenkins -> Manage Jenkins -> Tools
         maven 'Maven-3.9'
     }
 
@@ -15,7 +14,7 @@ pipeline {
 
         stage('Build & Run JUnit Tests') {
             steps {
-                bat 'mvn clean test'
+                bat 'mvn clean verify'
             }
             post {
                 always {
@@ -26,9 +25,16 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                // Must match the SonarQube server name in Jenkins -> Manage Jenkins -> System
                 withSonarQubeEnv('SonarQube-Server') {
-                    bat 'mvn sonar:sonar -Dsonar.projectKey=SimpleCalculator1 -Dsonar.projectName="SimpleCalculator1"'
+                    bat 'mvn sonar:sonar -Dsonar.projectKey=SimpleCalculator1 -Dsonar.projectName="SimpleCalculator1" -DskipTests=true'
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
